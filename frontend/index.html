@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Chatbot - Customer Support</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+
+        .login-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .login-box {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .login-box h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .login-box p {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #667eea;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        button:hover {
+            background-color: #764ba2;
+        }
+
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        .chat-container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 250px;
+            background: white;
+            border-right: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+        }
+
+        .sidebar h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+
+        .sidebar button {
+            margin-bottom: 10px;
+            text-align: left;
+            padding-left: 15px;
+        }
+
+        .logout-btn {
+            margin-top: auto;
+            background-color: #ff6b6b !important;
+        }
+
+        .logout-btn:hover {
+            background-color: #ff5252 !important;
+        }
+
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            background: white;
+            padding: 20px;
+            border-bottom: 1px solid #e0e0e0;
+            text-align: center;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f9f9f9;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            text-align: right;
+        }
+
+        .message-content {
+            display: inline-block;
+            max-width: 60%;
+            padding: 12px 15px;
+            border-radius: 10px;
+            word-wrap: break-word;
+        }
+
+        .message.user .message-content {
+            background: #667eea;
+            color: white;
+            border-bottom-right-radius: 0;
+        }
+
+        .message.bot .message-content {
+            background: #e0e0e0;
+            color: #333;
+            border-bottom-left-radius: 0;
+        }
+
+        .message-time {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        .input-area {
+            background: white;
+            padding: 20px;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 10px;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .input-area input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .input-area button {
+            padding: 12px 30px;
+            width: auto;
+        }
+
+        .typing {
+            display: flex;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: #999;
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% {
+                opacity: 0.5;
+                transform: translateY(0);
+            }
+            30% {
+                opacity: 1;
+                transform: translateY(-10px);
+            }
+        }
+
+        .error {
+            background-color: #ffebee;
+            color: #c62828;
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .admin-link {
+            background-color: #ffc107 !important;
+            color: #333 !important;
+            margin-bottom: 20px;
+        }
+
+        .admin-link:hover {
+            background-color: #ffb300 !important;
+        }
+    </style>
+</head>
+<body>
+    <div id="app"></div>
+
+    <script>
+        const API_URL = 'http://localhost:8000/api';
+        let currentUser = null;
+        let currentPage = 'login';
+
+        // Initialize app
+        function init() {
+            const token = localStorage.getItem('token');
+            if (token) {
+                currentPage = 'chat';
+                renderChat();
+            } else {
+                renderLogin();
+            }
+        }
+
+        // Login Page
+        function renderLogin() {
+            currentPage = 'login';
+            document.getElementById('app').innerHTML = `
+                <div class="login-container">
+                    <div class="login-box">
+                        <h1>💬 ChatBot</h1>
+                        <p>24/7 Customer Support</p>
+                        <div id="error-msg"></div>
+                        <form onsubmit="handleLogin(event)">
+                            <div class="form-group">
+                                <label>Email</label>
+                                <input type="email" id="email" required placeholder="john@example.com">
+                            </div>
+                            <div class="form-group">
+                                <label>Password</label>
+                                <input type="password" id="password" required placeholder="••••••••">
+                            </div>
+                            <button type="submit" id="login-btn">Sign In</button>
+                        </form>
+                        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee; text-align: center;">
+                            <p style="font-size: 14px; color: #666; margin-bottom: 10px;">Don't have an account?</p>
+                            <button onclick="renderRegister()" style="background-color: #764ba2; font-size: 14px; padding: 10px;">Create Account</button>
+                        </div>
+                        <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #eee; font-size: 12px; color: #666;">
+                            <strong>Demo Credentials:</strong><br>
+                            Email: john@example.com<br>
+                            Password: john123
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Register Page
+        function renderRegister() {
+            currentPage = 'register';
+            document.getElementById('app').innerHTML = `
+                <div class="login-container">
+                    <div class="login-box">
+                        <h1>📝 Sign Up</h1>
+                        <p>Create your account</p>
+                        <div id="error-msg"></div>
+                        <form onsubmit="handleRegister(event)">
+                            <div class="form-group">
+                                <label>Username</label>
+                                <input type="text" id="reg-username" required placeholder="Your name">
+                            </div>
+                            <div class="form-group">
+                                <label>Email</label>
+                                <input type="email" id="reg-email" required placeholder="your@email.com">
+                            </div>
+                            <div class="form-group">
+                                <label>Password</label>
+                                <input type="password" id="reg-password" required placeholder="••••••••" minlength="6">
+                            </div>
+                            <div class="form-group">
+                                <label>Confirm Password</label>
+                                <input type="password" id="reg-confirm-password" required placeholder="••••••••" minlength="6">
+                            </div>
+                            <button type="submit" id="register-btn">Create Account</button>
+                        </form>
+                        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee; text-align: center;">
+                            <p style="font-size: 14px; color: #666;">Already have an account?</p>
+                            <button onclick="renderLogin()" style="background-color: #667eea; font-size: 14px; padding: 10px;">Sign In</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Chat Page
+        function renderChat() {
+            currentPage = 'chat';
+            document.getElementById('app').innerHTML = `
+                <div class="chat-container">
+                    <div class="sidebar">
+                        <h2>🤖 ChatBot</h2>
+                        <button class="admin-link" onclick="goToAdmin()">📊 Admin Panel</button>
+                        <button onclick="clearChat()">🗑️ Clear Chat</button>
+                        <button class="logout-btn" onclick="handleLogout()">🚪 Logout</button>
+                    </div>
+                    <div class="chat-area">
+                        <div class="chat-header">
+                            <h2>24/7 Customer Support Chat</h2>
+                        </div>
+                        <div class="messages" id="messages"></div>
+                        <div class="input-area">
+                            <input type="text" id="message-input" placeholder="Type your message..." autocomplete="off">
+                            <button onclick="sendMessage()">Send</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Load chat history
+            loadChatHistory();
+            
+            // Setup enter key
+            document.getElementById('message-input').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') sendMessage();
+            });
+
+            // Initial greeting
+            if (!localStorage.getItem('greeted')) {
+                addMessage('Hello! 👋 Welcome to our customer support. How can I assist you today?', 'bot');
+                localStorage.setItem('greeted', 'true');
+            }
+        }
+
+        // Admin Panel
+        function renderAdmin() {
+            currentPage = 'admin';
+            document.getElementById('app').innerHTML = `
+                <div class="chat-container">
+                    <div class="sidebar">
+                        <h2>🤖 ChatBot</h2>
+                        <button onclick="currentPage='chat'; renderChat()">💬 Back to Chat</button>
+                        <button class="logout-btn" onclick="handleLogout()">🚪 Logout</button>
+                    </div>
+                    <div class="chat-area">
+                        <div class="chat-header">
+                            <h2>📊 Admin Dashboard</h2>
+                        </div>
+                        <div class="messages" id="admin-content" style="padding: 20px;">
+                            <h3>Analytics</h3>
+                            <p>📈 Total Conversations: Loading...</p>
+                            <p>🎯 Total Users: Loading...</p>
+                            <p>🎫 Open Tickets: Loading...</p>
+                            <p>✅ Resolution Rate: Loading...</p>
+                            <hr style="margin: 20px 0;">
+                            <h3>Demo FAQs</h3>
+                            <ul>
+                                <li>How do I track my order?</li>
+                                <li>What is your return policy?</li>
+                                <li>Do you offer international shipping?</li>
+                                <li>How do I contact support?</li>
+                                <li>What payment methods do you accept?</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Handle Login
+        async function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const loginBtn = document.getElementById('login-btn');
+            const errorMsg = document.getElementById('error-msg');
+
+            loginBtn.disabled = true;
+            loginBtn.innerText = 'Signing in...';
+
+            try {
+                const response = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    localStorage.setItem('token', data.access_token);
+                    localStorage.setItem('userId', data.user.id.toString());
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    currentUser = data.user;
+                    localStorage.removeItem('greeted');
+                    renderChat();
+                } else {
+                    errorMsg.innerHTML = '<div class="error">Invalid email or password</div>';
+                }
+            } catch (error) {
+                errorMsg.innerHTML = '<div class="error">Connection error. Make sure backend is running on http://localhost:8000</div>';
+            }
+
+            loginBtn.disabled = false;
+            loginBtn.innerText = 'Sign In';
+        }
+
+        // Handle Register
+        async function handleRegister(e) {
+            e.preventDefault();
+            const username = document.getElementById('reg-username').value;
+            const email = document.getElementById('reg-email').value;
+            const password = document.getElementById('reg-password').value;
+            const confirmPassword = document.getElementById('reg-confirm-password').value;
+            const registerBtn = document.getElementById('register-btn');
+            const errorMsg = document.getElementById('error-msg');
+
+            // Validate passwords match
+            if (password !== confirmPassword) {
+                errorMsg.innerHTML = '<div class="error">Passwords do not match</div>';
+                return;
+            }
+
+            registerBtn.disabled = true;
+            registerBtn.innerText = 'Creating account...';
+
+            try {
+                const response = await fetch(`${API_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        username, 
+                        email, 
+                        password 
+                    })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    localStorage.setItem('token', data.access_token);
+                    localStorage.setItem('userId', data.user.id.toString());
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    currentUser = data.user;
+                    localStorage.removeItem('greeted');
+                    renderChat();
+                } else {
+                    const error = await response.json();
+                    errorMsg.innerHTML = `<div class="error">${error.detail || 'Registration failed'}</div>`;
+                }
+            } catch (error) {
+                errorMsg.innerHTML = '<div class="error">Connection error. Make sure backend is running!</div>';
+            }
+
+            registerBtn.disabled = false;
+            registerBtn.innerText = 'Create Account';
+        }
+
+        // Handle Logout
+        function handleLogout() {
+            localStorage.clear();
+            currentUser = null;
+            renderLogin();
+        }
+
+        // Send Message
+        async function sendMessage() {
+            const input = document.getElementById('message-input');
+            const message = input.value.trim();
+
+            if (!message) return;
+
+            addMessage(message, 'user');
+            input.value = '';
+
+            // Show typing indicator
+            showTyping();
+
+            try {
+                const userId = localStorage.getItem('userId');
+                const response = await fetch(`${API_URL}/chat/message`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: parseInt(userId), message })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    removeTyping();
+                    addMessage(data.response, 'bot');
+                } else {
+                    removeTyping();
+                    addMessage('Sorry, I encountered an error. Please try again.', 'bot');
+                }
+            } catch (error) {
+                removeTyping();
+                addMessage('Connection error. Make sure the backend is running!', 'bot');
+            }
+        }
+
+        // Add Message to Chat
+        function addMessage(text, type) {
+            const messagesDiv = document.getElementById('messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            messageDiv.innerHTML = `
+                <div class="message-content">${text}</div>
+                <div class="message-time">${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+            `;
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        // Show Typing Indicator
+        function showTyping() {
+            const messagesDiv = document.getElementById('messages');
+            const typingDiv = document.createElement('div');
+            typingDiv.id = 'typing-indicator';
+            typingDiv.className = 'message bot';
+            typingDiv.innerHTML = `
+                <div class="message-content typing">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+            `;
+            messagesDiv.appendChild(typingDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        // Remove Typing Indicator
+        function removeTyping() {
+            const typingDiv = document.getElementById('typing-indicator');
+            if (typingDiv) typingDiv.remove();
+        }
+
+        // Load Chat History
+        async function loadChatHistory() {
+            try {
+                const userId = localStorage.getItem('userId');
+                const response = await fetch(`${API_URL}/chat/history/${userId}`);
+                if (response.ok) {
+                    const history = await response.json();
+                    const messagesDiv = document.getElementById('messages');
+                    messagesDiv.innerHTML = '';
+                    history.forEach(msg => {
+                        addMessage(msg.message, 'user');
+                        addMessage(msg.response, 'bot');
+                    });
+                }
+            } catch (error) {
+                console.log('Could not load history');
+            }
+        }
+
+        // Clear Chat
+        async function clearChat() {
+            if (confirm('Clear all chat history?')) {
+                try {
+                    const userId = localStorage.getItem('userId');
+                    await fetch(`${API_URL}/chat/clear/${userId}`, { method: 'DELETE' });
+                    document.getElementById('messages').innerHTML = '';
+                    localStorage.removeItem('greeted');
+                    addMessage('Chat cleared. Hello! 👋 How can I help you?', 'bot');
+                } catch (error) {
+                    alert('Error clearing chat');
+                }
+            }
+        }
+
+        // Go to Admin
+        function goToAdmin() {
+            renderAdmin();
+        }
+
+        // Initialize on load
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
