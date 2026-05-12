@@ -32,8 +32,13 @@ export const authAPI = {
 export const chatAPI = {
   sendMessage: (userId, message) =>
     api.post('/chat/message', { user_id: userId, message }),
-  getHistory: (userId, limit = 50) =>
-    api.get(`/chat/history/${userId}?limit=${limit}`),
+  getHistory: (userId, limit = 50) => {
+    // Don't make API call if userId is null or 'null'
+    if (!userId || userId === 'null') {
+      return Promise.reject(new Error('User not logged in'));
+    }
+    return api.get(`/chat/history/${userId}?limit=${limit}`);
+  },
   clearHistory: (userId) =>
     api.delete(`/chat/clear/${userId}`),
 };

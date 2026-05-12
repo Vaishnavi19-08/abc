@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { FiLogOut, FiSettings, FiDownload } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import QueryKeyPoints from '../components/QueryKeyPoints';
@@ -14,14 +14,50 @@ const ChatPage = ({ onLogout }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [userId] = useState(() => {
     const stored = localStorage.getItem('userId');
-    return stored ? parseInt(stored, 10) : 1;
+    return stored ? parseInt(stored, 10) : null;
   });
   const [selectedOrder, setSelectedOrder] = useState(null);
   const navigate = useNavigate();
 
+  // Load chat history when userId is available
+  useEffect(() => {
+    const loadChatHistory = async () => {
+      if (!userId) return; // Don't load if userId is null
+
+      try {
+        const response = await chatAPI.getHistory(userId);
+        if (response.data && response.data.length > 0) {
+          const historyMessages = response.data.map((msg, index) => ({
+            id: Date.now() + index,
+            type: msg.message ? 'user' : 'bot',
+            text: msg.message || msg.response,
+            timestamp: msg.timestamp,
+          }));
+          setMessages(historyMessages);
+        }
+      } catch (error) {
+        console.error('Error loading chat history:', error);
+        // Don't show error for history loading
+      }
+    };
+
+    loadChatHistory();
+  }, [userId]);
+
   const handleSendMessage = async (e) => {
     if (e && e.preventDefault) e.preventDefault();
     if (!inputValue.trim()) return;
+
+    // Check if user is logged in
+    if (!userId) {
+      const errorMessage = {
+        id: Date.now(),
+        type: 'bot',
+        text: '❌ Please log in to start chatting.',
+      };
+      setMessages((prev) => [...prev, errorMessage]);
+      return;
+    }
 
     // Add user message
     const userMessage = { id: Date.now(), type: 'user', text: inputValue };
@@ -33,7 +69,7 @@ const ChatPage = ({ onLogout }) => {
       console.log('Sending message with userId:', userId);
       // Call backend API with the message
       const response = await chatAPI.sendMessage(userId, inputValue);
-      
+
       console.log('Response:', response.data);
       const botMessage = {
         id: Date.now() + 1,
@@ -42,7 +78,7 @@ const ChatPage = ({ onLogout }) => {
         intent: response.data.intent,
         confidence: response.data.confidence,
       };
-      
+
       setMessages((prev) => [...prev, botMessage]);
       setIsLoading(false);
     } catch (error) {
@@ -50,7 +86,7 @@ const ChatPage = ({ onLogout }) => {
       console.error('Error sending message:', error);
       console.error('Error response:', error.response?.data);
       console.error('Error status:', error.response?.status);
-      
+
       // Show error message to user
       const errorMessage = {
         id: Date.now() + 1,
